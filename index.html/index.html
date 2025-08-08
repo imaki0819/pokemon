@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ポケモンカード抽選情報ツール</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            padding: 1.5rem;
+            transition: all 0.2s ease-in-out;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .status-open { background-color: #dcfce7; color: #166534; }
+        .status-closing { background-color: #fef9c3; color: #854d0e; }
+        .status-closed { background-color: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800">ポケモンカード抽選情報ツール</h1>
+            <p class="mt-2 text-gray-600">最新のポケカ抽選情報を見逃さない！</p>
+        </header>
+
+        <!-- 抽選情報リスト -->
+        <div id="lottery-list" class="space-y-6">
+            <!-- データはJavaScriptで動的に生成されます -->
+        </div>
+        
+        <footer class="text-center text-sm text-gray-500 mt-12">
+            <p>※本サイトの情報は非公式のものです。最新かつ正確な情報は、必ず各販売店の公式サイトでご確認ください。</p>
+            <p>※抽選期間は変更される場合があります。</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- 抽選データ ---
+        // 画像表示をなくしました。
+        const lotteryData = [
+            {
+                id: 'sv7_yodobashi',
+                productName: '拡張パック「ステラミラクル」',
+                storeName: 'ヨドバシカメラ',
+                endDate: '2025-08-10T23:59:59',
+                url: 'https://www.yodobashi.com/',
+            },
+            {
+                id: 'sv7_pokemoncenter',
+                productName: '拡張パック「ステラミラクル」BOX',
+                storeName: 'ポケモンセンターオンライン',
+                endDate: '2025-08-12T17:00:00',
+                url: 'https://www.pokemoncenter-online.com/',
+            },
+            {
+                id: 'classic_711',
+                productName: 'ポケモンカードゲーム Classic',
+                storeName: 'セブンネットショッピング',
+                endDate: '2025-08-20T23:59:59',
+                url: 'https://7net.omni7.jp/top',
+            },
+            {
+                id: 'sv6a_hbst',
+                productName: '強化拡張パック「ナイトワンダラー」',
+                storeName: 'ホビーステーション',
+                endDate: '2025-08-06T23:59:59', // 締切済みのサンプル
+                url: 'https://www.hbst.net/',
+            }
+        ];
+
+        const lotteryListContainer = document.getElementById('lottery-list');
+
+        function renderLotteries() {
+            lotteryListContainer.innerHTML = '';
+            
+            const sortedData = lotteryData.sort((a, b) => new Date(a.endDate) - new Date(b.endDate));
+
+            sortedData.forEach(item => {
+                const now = new Date();
+                const endDate = new Date(item.endDate);
+                const diff = endDate - now;
+
+                let statusClass = 'status-open';
+                let statusText = '受付中';
+                
+                if (diff <= 0) {
+                    statusClass = 'status-closed';
+                    statusText = '終了';
+                } else if (diff < 24 * 60 * 60 * 1000) { // 24時間以内
+                    statusClass = 'status-closing';
+                    statusText = '締切間近';
+                }
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="flex-grow w-full">
+                        <div class="flex justify-between items-start">
+                            <h2 class="text-xl font-bold text-gray-800">${item.productName}</h2>
+                            <span class="status-badge ${statusClass} flex-shrink-0">${statusText}</span>
+                        </div>
+                        <p class="text-gray-600 font-semibold mt-1">${item.storeName}</p>
+                        <div class="mt-4">
+                            <p class="text-sm text-gray-500">抽選締切:</p>
+                            <p class="text-lg font-bold text-red-600">${formatDate(endDate)}</p>
+                            <div class="countdown text-sm text-gray-700 mt-1" data-end-date="${item.endDate}"></div>
+                        </div>
+                        <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="block w-full sm:w-auto sm:inline-block text-center mt-4 px-6 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors">
+                            抽選ページへ
+                        </a>
+                    </div>
+                `;
+                lotteryListContainer.appendChild(card);
+            });
+        }
+
+        function updateCountdowns() {
+            const countdownElements = document.querySelectorAll('.countdown');
+            countdownElements.forEach(el => {
+                const endDate = new Date(el.dataset.endDate);
+                const now = new Date();
+                const diff = endDate - now;
+
+                if (diff <= 0) {
+                    el.innerHTML = '受付は終了しました。';
+                    return;
+                }
+
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                el.innerHTML = `締切まであと <span class="font-bold">${days}</span>日 <span class="font-bold">${hours}</span>時間 <span class="font-bold">${minutes}</span>分 <span class="font-bold">${seconds}</span>秒`;
+            });
+        }
+
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}年${month}月${day}日 ${hours}:${minutes}`;
+        }
+
+        // 初期表示
+        renderLotteries();
+        updateCountdowns();
+
+        // 1秒ごとにカウントダウンを更新
+        setInterval(updateCountdowns, 1000);
+    </script>
+</body>
+</html>
